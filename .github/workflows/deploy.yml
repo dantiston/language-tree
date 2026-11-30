@@ -1,0 +1,63 @@
+name: Deploy to GitHub Pages
+
+# Builds the static site and publishes it with GitHub Pages.
+# - push to main / manual run: builds with the data dump committed in public/data/
+# - monthly schedule (or manual run with "refresh"): re-fetches Glottolog, WALS, Wikidata
+#   and Wikipedia first; if any source is unreachable, the committed dump is used instead.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: Re-fetch the source data before building
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 4 1 * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Refresh data from live sources (falls back to the committed dump)
+        if: github.event_name == 'schedule' || inputs.refresh
+        continue-on-error: true
+        run: |
+          cp -r public/data /tmp/data-fallback
+          if ! npm run data:refresh; then
+            echo "::warning::Live data refresh failed; using the committed static dump"
+            rm -rf public/data && cp -r /tmp/data-fallback public/data
+          fi
+      - run: npm test
+      - run: npm run check
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

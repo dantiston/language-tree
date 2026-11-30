@@ -1,0 +1,33 @@
+:root {
+  --bg: #0a0f1d;
+  --panel: rgba(16, 22, 40, 0.78);
+  --panel-solid: #121a2e;
+  --line: rgba(160, 180, 220, 0.18);
+  --hover: rgba(160, 180, 220, 0.1);
+  --text: #e6ebf5;
+  --muted: #8d9ab3;
+  --accent: #ffd27a;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: radial-gradient(ellipse at 50% 45%, #141d36 0%, var(--bg) 62%) fixed, var(--bg);
+  color: var(--text);
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
